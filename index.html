@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSBIKES | DVM Chowdary</title>
+    <style>
+        :root {
+            --primary: #ffcc00;
+            --dark-overlay: rgba(0, 0, 0, 0.8);
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #000; color: #fff; overflow-x: hidden; min-height: 100vh; }
+
+        /* Backgrounds */
+        #bg-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -2; background-size: cover; background-position: center;
+            transition: 0.8s;
+        }
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--dark-overlay); z-index: -1;
+        }
+
+        /* UI Screens */
+        .screen { display: none; padding: 20px; padding-bottom: 120px; min-height: 100vh; }
+        .active { display: block; }
+
+        /* Login Center */
+        #screen-login { display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .login-box {
+            background: var(--glass); backdrop-filter: blur(15px);
+            padding: 30px; border-radius: 15px; text-align: center;
+            width: 95%; max-width: 400px; border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        input, select, textarea {
+            width: 100%; padding: 12px; margin: 8px 0;
+            background: rgba(0,0,0,0.6); border: 1px solid var(--primary);
+            color: #fff; border-radius: 5px; font-size: 16px;
+        }
+
+        /* Navigation Bar */
+        .nav-bar {
+            display: flex; overflow-x: auto; background: #000;
+            padding: 10px; position: sticky; top: 0; z-index: 100; gap: 8px;
+            border-bottom: 2px solid var(--primary);
+        }
+        .nav-btn {
+            padding: 8px 15px; background: transparent; border: 1px solid var(--primary);
+            color: var(--primary); border-radius: 4px; white-space: nowrap; cursor: pointer;
+        }
+
+        /* Center Left/Right Navigation */
+        .step-nav {
+            display: flex; justify-content: space-between; align-items: center;
+            width: 100%; margin-top: 30px; padding: 0 5px;
+        }
+        .btn-move {
+            background: var(--primary); color: #000; padding: 12px 25px;
+            border: none; border-radius: 30px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 204, 0, 0.3);
+        }
+
+        /* Rainbow Footer */
+        .footer { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; }
+        .rainbow {
+            font-weight: bold; font-size: 1.4rem; cursor: pointer;
+            animation: rainbow_text 3s infinite linear;
+        }
+        @keyframes rainbow_text {
+            0% { color: red; } 20% { color: orange; } 40% { color: yellow; }
+            60% { color: green; } 80% { color: blue; } 100% { color: violet; }
+        }
+
+        /* Profile Popup */
+        #profile-popup {
+            display: none; position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); background: #fff; color: #000;
+            padding: 20px; border-radius: 15px; z-index: 2000; text-align: center; width: 85%; max-width: 320px;
+        }
+        #profile-popup img { width: 110px; height: 110px; border-radius: 50%; margin-bottom: 10px; object-fit: cover; border: 3px solid var(--primary); }
+
+        /* Dashboard Cards */
+        .grid-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .card { background: var(--glass); padding: 20px; border-radius: 10px; text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+
+        /* Invoice Table */
+        .invoice-container { background: white; color: black; padding: 15px; border-radius: 5px; margin-top: 20px; font-size: 13px; }
+        .invoice-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        .invoice-table td { border: 1px solid #ddd; padding: 6px; }
+    </style>
+</head>
+<body onload="init()">
+
+    <div id="bg-layer"></div>
+    <div class="overlay"></div>
+
+    <div style="position:fixed; top:75px; right:15px; z-index:1001;">
+        <button onclick="handleMusic()" id="m-btn" class="nav-btn">🎵 Play Music</button>
+        <audio id="main-audio" loop>
+            <source src="Background_Music.mp3" type="audio/mpeg">
+        </audio>
+    </div>
+
+    <div id="screen-login" class="screen active">
+        <div class="login-box">
+            <h1 style="color:var(--primary); font-size: 2.5rem;">SSBIKES</h1>
+            <p style="letter-spacing: 2px;">ADMIN LOGIN</p><br>
+            <input type="text" id="user" placeholder="Admin ID">
+            <input type="password" id="pass" placeholder="Password">
+            <button onclick="doLogin()" class="btn-move" style="width:100%; margin-top:15px;">LOGIN</button>
+        </div>
+    </div>
+
+    <div id="app-content" style="display:none;">
+        <nav class="nav-bar">
+            <button onclick="go('dashboard')" class="nav-btn">Dashboard</button>
+            <button onclick="go('booking')" class="nav-btn">Booking</button>
+            <button onclick="go('alerts')" class="nav-btn">Alerts</button>
+            <button onclick="go('invoice')" class="nav-btn">Invoice</button>
+            <button onclick="go('customers')" class="nav-btn">Customers</button>
+            <button onclick="location.reload()" class="nav-btn" style="color:red; border-color:red;">Logout</button>
+        </nav>
+
+        <div id="screen-dashboard" class="screen">
+            <h2>Dashboard</h2>
+            <div class="grid-stats">
+                <div class="card"><h3>Running</h3><h1 id="run-count">0</h1></div>
+                <div class="card"><h3>Available</h3><h1 id="avail-count">10</h1></div>
+                <div class="card" style="grid-column: span 2;"><h3>Total Earnings</h3><h1 id="earn-count">₹0</h1></div>
+            </div>
+            <div class="step-nav">
+                <button onclick="location.reload()" class="btn-move">⬅ Back</button>
+                <button onclick="go('booking')" class="btn-move">Next ➡</button>
+            </div>
+        </div>
+
+        <div id="screen-booking" class="screen">
+            <h2>New Booking</h2>
+            <div class="card" style="text-align:left; margin-top:15px;">
+                <label>Customer Name</label><input type="text" id="c-name">
+                <label>Mobile</label><input type="tel" id="c-mobile">
+                <label>Bike Number</label><input type="text" id="c-bike">
+                <label>Rent Type</label>
+                <select id="c-rent">
+                    <option value="99">Hourly (₹99)</option>
+                    <option value="500">Scooty (₹500/Day)</option>
+                    <option value="700">Gear Bike (₹700/Day)</option>
+                </select>
+                <label>Advance Payment</label><input type="number" id="c-adv">
+                <button onclick="submitOut()" class="btn-move" style="width:100%; background:#25D366; margin-top:15px;">🚀 OUT + WhatsApp</button>
+            </div>
+            <div class="step-nav">
+                <button onclick="go('dashboard')" class="btn-move">⬅ Back</button>
+                <button onclick="go('alerts')" class="btn-move">Next ➡</button>
+            </div>
+        </div>
+
+        <div id="screen-invoice" class="screen">
+            <h2>Final Invoice</h2>
+            <div id="printable-area" class="invoice-container">
+                <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px;">
+                    <h1 style="margin:0;">SSBIKES</h1>
+                    <p>Back side, Bus stand, Tirupati | 7799699925</p>
+                </div>
+                <table class="invoice-table">
+                    <tr><td><b>Inv No:</b> <span id="inv-no">SS-001</span></td><td><b>Date:</b> <span id="inv-date"></span></td></tr>
+                    <tr><td><b>Customer:</b> <span id="inv-name">-</span></td><td><b>Bike:</b> <span id="inv-bike">-</span></td></tr>
+                    <tr><td><b>OUT Time:</b> <span id="inv-out">-</span></td><td><b>IN Time:</b> <span id="inv-in">--:--</span></td></tr>
+                    <tr><td colspan="2" style="background:#eee; text-align:center;"><b>CHARGES</b></td></tr>
+                    <tr><td>Rent Amount</td><td><b id="inv-rent">₹ 0</b></td></tr>
+                    <tr><td>Late Charges (₹50/hr)</td><td><b>₹ 0</b></td></tr>
+                    <tr><td><b>TOTAL PAYABLE</b></td><td><b id="inv-total">₹ 0</b></td></tr>
+                </table>
+                <p style="font-size:9px; margin-top:10px;">* Rider 18+. Helmet Mandatory. 150km limit. No Drink & Drive.</p>
+                <div style="display:flex; justify-content: space-between; margin-top:30px;">
+                    <span>_________________<br>Customer Sign</span>
+                    <span>_________________<br>Admin Sign</span>
+                </div>
+            </div>
+            <div class="step-nav">
+                <button onclick="go('booking')" class="btn-move">⬅ Back</button>
+                <button onclick="window.print()" class="btn-move">Print / PDF ➡</button>
+            </div>
+        </div>
+
+        <div id="screen-alerts" class="screen">
+            <h2>Overdue Alerts</h2>
+            <div id="alert-list">
+                <div class="card" style="opacity:0.5;">No overdue bookings currently.</div>
+            </div>
+            <div class="step-nav">
+                <button onclick="go('booking')" class="btn-move">⬅ Back</button>
+                <button onclick="go('invoice')" class="btn-move">Next ➡</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="rainbow" onclick="showProfile()">DVM Chowdary</div>
+    </div>
+
+    <div id="profile-popup">
+        <img src="Admin_Profile.jpg" alt="DVM Chowdary">
+        <h3>Manikanta Dondapati</h3>
+        <p style="color:#777; font-weight:bold;">Senior Consultant Developer</p>
+        <hr style="margin:10px 0;">
+        <p>📞 8333033390 (WhatsApp)</p>
+        <p>📧 dvmchowdary@gmail.com</p>
+        <button onclick="showProfile()" class="btn-move" style="margin-top:15px; padding: 8px 20px;">Close</button>
+    </div>
+
+    <script>
+        let bookings = JSON.parse(localStorage.getItem('ssbikes_data')) || [];
+
+        function init() {
+            document.getElementById('bg-layer').style.backgroundImage = "url('Venkateswara.jpg')";
+            document.getElementById('inv-date').innerText = new Date().toLocaleDateString();
+        }
+
+        function doLogin() {
+            document.getElementById('screen-login').style.display = 'none';
+            document.getElementById('app-content').style.display = 'block';
+            document.getElementById('screen-dashboard').classList.add('active');
+            document.getElementById('bg-layer').style.backgroundImage = "url('Bike_BG.jpg')";
+            updateDashboard();
+        }
+
+        function go(s) {
+            document.querySelectorAll('.screen').forEach(scr => scr.classList.remove('active'));
+            document.getElementById('screen-' + s).classList.add('active');
+        }
+
+        function handleMusic() {
+            const a = document.getElementById('main-audio');
+            const b = document.getElementById('m-btn');
+            if (a.paused) { a.volume = 0.8; a.play(); b.innerText = "🔇 Mute"; }
+            else { a.pause(); b.innerText = "🎵 Play Music"; }
+        }
+
+        function showProfile() {
+            const p = document.getElementById('profile-popup');
+            p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function submitOut() {
+            const name = document.getElementById('c-name').value;
+            const mobile = document.getElementById('c-mobile').value;
+            const bike = document.getElementById('c-bike').value;
+            const rent = document.getElementById('c-rent').value;
+            const now = new Date();
+            const time = now.getHours() + ":" + (now.getMinutes()<10?'0':'') + now.getMinutes();
+
+            const entry = { name, mobile, bike, rent, out: time, status: 'RUNNING' };
+            bookings.push(entry);
+            localStorage.setItem('ssbikes_data', JSON.stringify(bookings));
+
+            // WhatsApp Logic
+            const waText = `*SSBIKES BOOKING*%0A%0A👤 Name: ${name}%0A🏍 Bike: ${bike}%0A⏱ OUT Time: ${time}%0A💰 Rent: ₹${rent}%0A📍 Location: Bus stand, Tirupati.%0A%0A_Drive safe!_`;
+            window.open(`https://wa.me/91${mobile}?text=${waText}`);
+
+            // Update Invoice Preview
+            document.getElementById('inv-name').innerText = name;
+            document.getElementById('inv-bike').innerText = bike;
+            document.getElementById('inv-out').innerText = time;
+            document.getElementById('inv-rent').innerText = '₹ ' + rent;
+            document.getElementById('inv-total').innerText = '₹ ' + rent;
+
+            updateDashboard();
+            go('invoice');
+        }
+
+        function updateDashboard() {
+            const running = bookings.filter(b => b.status === 'RUNNING').length;
+            document.getElementById('run-count').innerText = running;
+            document.getElementById('avail-count').innerText = 10 - running;
+        }
+    </script>
+</body>
+</html>
